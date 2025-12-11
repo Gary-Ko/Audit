@@ -1,0 +1,5 @@
+{
+  "name": "审核任务",
+  "description": "A CRM audit system for Forex trading account binding requests.",
+  "requestFramePermissions": []
+}

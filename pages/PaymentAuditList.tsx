@@ -1,0 +1,270 @@
+import React, { useState } from 'react';
+import { Search, Filter, X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { MOCK_PAYMENT_AUDITS } from '../constants';
+import { AuditStatus, AuditMethod } from '../types';
+
+const FilterSection = ({ title, children }: { title: string, children?: React.ReactNode }) => (
+  <div className="space-y-3">
+    <div className="font-bold text-slate-800 text-sm">{title}</div>
+    {children}
+  </div>
+);
+
+const ToggleGroup = ({ options, value, onChange }: { options: {label: string, value: string}[], value: string, onChange: (val: string) => void }) => (
+  <div className="flex flex-wrap gap-2">
+    {options.map((opt) => (
+      <button
+        key={opt.value}
+        onClick={() => onChange(opt.value)}
+        className={`px-3 py-1.5 text-xs rounded border transition-colors ${
+          value === opt.value
+            ? 'bg-blue-600 border-blue-600 text-white shadow-sm'
+            : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300'
+        }`}
+      >
+        {opt.label}
+      </button>
+    ))}
+  </div>
+);
+
+export const PaymentAuditList = () => {
+  const navigate = useNavigate();
+  const [searchTerm, setSearchTerm] = useState('');
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  
+  // Filters
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [typeFilter, setTypeFilter] = useState<string>('all');
+  const [auditMethodFilter, setAuditMethodFilter] = useState<string>('all');
+
+  const filteredData = MOCK_PAYMENT_AUDITS.filter(item => {
+    const term = searchTerm.toLowerCase();
+    const matchesSearch = item.user.name.toLowerCase().includes(term) || 
+                          item.user.id.toLowerCase().includes(term) ||
+                          item.user.email.toLowerCase().includes(term);
+    
+    const matchesStatus = statusFilter === 'all' || item.status === statusFilter;
+    const matchesType = typeFilter === 'all' || item.type === typeFilter;
+    const matchesMethod = auditMethodFilter === 'all' || item.auditMethod === auditMethodFilter;
+    
+    return matchesSearch && matchesStatus && matchesType && matchesMethod;
+  });
+
+  const getStatusBadge = (status: AuditStatus) => {
+    switch(status) {
+      case AuditStatus.PENDING:
+        return <span className="px-2 py-1 rounded bg-orange-50 text-orange-600 border border-orange-100 text-xs font-medium">待审核</span>;
+      case AuditStatus.APPROVED:
+        return <span className="px-2 py-1 rounded bg-green-50 text-green-600 border border-green-100 text-xs font-medium">已通过</span>;
+      case AuditStatus.REJECTED:
+        return <span className="px-2 py-1 rounded bg-red-50 text-red-600 border border-red-100 text-xs font-medium">已拒绝</span>;
+      default:
+        return null;
+    }
+  };
+
+  const getAuditMethodBadge = (method?: AuditMethod) => {
+      if (method === AuditMethod.AUTO) {
+          return <span className="px-2 py-1 rounded bg-blue-50 text-blue-600 border border-blue-100 text-xs font-medium">自动审核</span>;
+      }
+      return <span className="px-2 py-1 rounded bg-purple-50 text-purple-600 border border-purple-100 text-xs font-medium">人工审核</span>;
+  };
+
+  const handleReset = () => {
+    setStatusFilter('all');
+    setTypeFilter('all');
+    setAuditMethodFilter('all');
+  };
+
+  const STATUS_OPTIONS = [
+    { label: '全部', value: 'all' },
+    { label: '待审核', value: AuditStatus.PENDING },
+    { label: '已通过', value: AuditStatus.APPROVED },
+    { label: '已拒绝', value: AuditStatus.REJECTED },
+  ];
+
+  const TYPE_OPTIONS = [
+      { label: '全部', value: 'all' },
+      { label: '银行卡', value: 'Bank Card' },
+      { label: '加密钱包', value: 'Crypto Wallet' },
+  ];
+
+  const METHOD_OPTIONS = [
+    { label: '全部', value: 'all' },
+    { label: '自动审核', value: AuditMethod.AUTO },
+    { label: '人工审核', value: AuditMethod.MANUAL },
+  ];
+
+  return (
+    <div className="p-6 relative">
+      <h1 className="text-xl font-bold text-slate-800 mb-6">支付信息审核</h1>
+
+      {/* Filter Bar */}
+      <div className="bg-white p-4 rounded-lg border border-slate-200 mb-4 flex items-center gap-4">
+        <div className="flex items-center gap-2 w-[400px]">
+          <div className="relative flex-1">
+             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+             <input 
+                type="text" 
+                placeholder="搜索用户名、ID、邮箱" 
+                className="w-full pl-9 pr-4 py-2 border border-slate-200 rounded focus:outline-none focus:border-blue-500 text-sm bg-white"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          <button className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors text-sm">
+            搜索
+          </button>
+        </div>
+
+        <button 
+            onClick={() => setIsDrawerOpen(true)}
+            className="flex items-center gap-2 px-4 py-2 border border-slate-200 rounded text-slate-600 hover:bg-slate-50 hover:text-slate-800 text-sm transition-colors bg-white"
+        >
+            <Filter size={16} />
+            筛选
+        </button>
+      </div>
+
+      {/* Table */}
+      <div className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-sm">
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <th className="px-6 py-4">序号</th>
+              <th className="px-6 py-4">用户信息</th>
+              <th className="px-6 py-4">类型</th>
+              <th className="px-6 py-4">账号信息</th>
+              <th className="px-6 py-4">审核方式</th>
+              <th className="px-6 py-4">状态</th>
+              <th className="px-6 py-4">指派人</th>
+              <th className="px-6 py-4">申请时间</th>
+              <th className="px-6 py-4 text-right">操作</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+             {filteredData.length > 0 ? (
+                filteredData.map((item, index) => (
+                    <tr key={item.id} className="hover:bg-slate-50 transition-colors">
+                        <td className="px-6 py-4 text-sm text-slate-500">{index + 1}</td>
+                        <td className="px-6 py-4">
+                            <div className="flex flex-col">
+                                <span className="font-medium text-slate-800">{item.user.name}</span>
+                                <span className="text-xs text-slate-400">ID: {item.user.id}</span>
+                            </div>
+                        </td>
+                        <td className="px-6 py-4 text-sm text-slate-600">{item.type}</td>
+                        <td className="px-6 py-4 text-sm text-slate-800">
+                            {item.type === 'Bank Card' ? (
+                                <div className="flex flex-col">
+                                    <span className="font-medium">{item.paymentInfo.bankName}</span>
+                                    <span className="text-xs text-slate-500">****{item.paymentInfo.accountNumber?.slice(-4)}</span>
+                                </div>
+                            ) : (
+                                <div className="flex flex-col">
+                                    <span className="font-medium">{item.paymentInfo.network} - {item.paymentInfo.currency}</span>
+                                    <span className="text-xs text-slate-500 truncate w-32" title={item.paymentInfo.walletAddress}>{item.paymentInfo.walletAddress}</span>
+                                </div>
+                            )}
+                        </td>
+                        <td className="px-6 py-4">
+                             {getAuditMethodBadge(item.auditMethod)}
+                        </td>
+                        <td className="px-6 py-4">
+                            {getStatusBadge(item.status)}
+                        </td>
+                        <td className="px-6 py-4 text-sm text-slate-600">{item.assignedTo || '-'}</td>
+                        <td className="px-6 py-4 text-sm text-slate-500">{item.submitTime}</td>
+                        <td className="px-6 py-4 text-right">
+                            <button 
+                                className="inline-flex items-center gap-1 text-blue-600 hover:text-blue-800 text-sm font-medium transition-colors"
+                                onClick={() => navigate(`/payment-audit/${item.id}`)}
+                            >
+                                审核详情
+                            </button>
+                        </td>
+                    </tr>
+                ))
+             ) : (
+                <tr>
+                    <td colSpan={9} className="px-6 py-12 text-center text-slate-400">
+                        暂无符合条件的数据
+                    </td>
+                </tr>
+             )}
+          </tbody>
+        </table>
+         {/* Pagination */}
+         <div className="flex items-center justify-between px-6 py-4 border-t border-slate-200 bg-slate-50">
+            <div className="text-sm text-slate-500">显示 {filteredData.length} 条数据</div>
+            <div className="flex items-center gap-2">
+                <button className="w-8 h-8 flex items-center justify-center border border-slate-200 rounded bg-white text-slate-400 hover:bg-slate-50 disabled:opacity-50" disabled>&lt;</button>
+                <button className="w-8 h-8 flex items-center justify-center border border-blue-500 rounded bg-blue-50 text-blue-600 font-medium">1</button>
+                <button className="w-8 h-8 flex items-center justify-center border border-slate-200 rounded bg-white text-slate-400 hover:bg-slate-50" disabled>&gt;</button>
+            </div>
+        </div>
+      </div>
+
+      {/* Filter Drawer Overlay */}
+      {isDrawerOpen && (
+        <div 
+            className="fixed inset-0 bg-black/20 z-40"
+            onClick={() => setIsDrawerOpen(false)}
+        ></div>
+      )}
+
+      {/* Filter Drawer */}
+      <div className={`fixed top-0 right-0 h-full w-[400px] bg-white shadow-2xl z-50 transform transition-transform duration-300 ease-in-out flex flex-col ${isDrawerOpen ? 'translate-x-0' : 'translate-x-full'}`}>
+         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+            <h2 className="font-bold text-lg text-slate-800">高级筛选</h2>
+            <button onClick={() => setIsDrawerOpen(false)} className="text-slate-400 hover:text-slate-600 transition-colors">
+                <X size={20} />
+            </button>
+         </div>
+            
+         <div className="flex-1 overflow-y-auto p-6 space-y-6">
+            <FilterSection title="支付类型">
+                <ToggleGroup 
+                    options={TYPE_OPTIONS}
+                    value={typeFilter}
+                    onChange={setTypeFilter}
+                />
+            </FilterSection>
+
+            <FilterSection title="审核方式">
+                <ToggleGroup 
+                    options={METHOD_OPTIONS}
+                    value={auditMethodFilter}
+                    onChange={setAuditMethodFilter}
+                />
+            </FilterSection>
+
+            <FilterSection title="审核状态">
+                <ToggleGroup 
+                    options={STATUS_OPTIONS}
+                    value={statusFilter}
+                    onChange={setStatusFilter}
+                />
+            </FilterSection>
+         </div>
+
+         <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex gap-4">
+            <button 
+                onClick={handleReset}
+                className="flex-1 py-2 border border-slate-300 rounded text-slate-700 font-medium hover:bg-white transition-colors"
+            >
+                重置
+            </button>
+            <button 
+                onClick={() => setIsDrawerOpen(false)}
+                className="flex-1 py-2 bg-blue-600 text-white rounded font-medium hover:bg-blue-700 transition-colors"
+            >
+                确认筛选
+            </button>
+         </div>
+      </div>
+    </div>
+  );
+};
